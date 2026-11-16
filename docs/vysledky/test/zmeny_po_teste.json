@@ -60,6 +60,36 @@
       "reason": "nový súbor: externá validácia zmrazeného systému na datasete Georgia (G12EC), CLI ekg-external (docs/externa_validacia.md)",
       "affects_results": false,
       "verification": "používa Pipeline bez zmeny (predict_batch), modely a prahy overené proti zmrazeniu pred behom; z PTB-XL číta iba validation (test_no_test_set_or_ptbxl_signals_used); výsledky na PTB-XL sa nemenia"
+    },
+    {
+      "file": "src/ekg/training/train_classifier.py",
+      "sha256_before": "7320f7412645f5167f8b40a7564ffaf23557686b1f6b97fb3284ac8aa92fb204",
+      "sha256_now": "d6de91e622bb7dd0e1b5d8258ad61ee3020d64bbaf5d9572d9e47668c9ca89b6",
+      "date": "2026-11-16",
+      "issue": "#24",
+      "affects_results": false,
+      "reason": "build_model: výber architektúry podľa 'architecture' v konfigurácii (InceptionTime pre porovnanie); report behu uvádza architektúru a počet parametrov",
+      "verification": "bez kľúča architecture vznikne ResNet presne ako v #16 (tests/test_inception.py::test_build_model_default_is_unchanged_resnet, 2 181 253 parametrov); clf_v1 sa nepretrénoval, checkpoint a prahy sú zmrazené; testy tréningu (tests/test_train_classifier.py) prechádzajú"
+    },
+    {
+      "file": "src/ekg/models/inception.py",
+      "sha256_before": null,
+      "sha256_now": "52aac7d06f226370a9150e05a26602c00bc8fdc4adeae24090cfe97095e05a46",
+      "date": "2026-11-16",
+      "issue": "#24",
+      "affects_results": false,
+      "reason": "nový súbor: InceptionTime – porovnávacia architektúra (docs/architektury.md)",
+      "verification": "pipeline ho nepoužíva; tests/test_inception.py"
+    },
+    {
+      "file": "src/ekg/evaluation/architectures.py",
+      "sha256_before": null,
+      "sha256_now": "2066cd6bbacc73c1da82fbde6d5ad2cf8859df2875f8f40a2809848ff492b2a8",
+      "date": "2026-11-16",
+      "issue": "#24",
+      "affects_results": false,
+      "reason": "nový súbor: porovnanie 1D ResNet a InceptionTime na validation, CLI ekg-compare-arch",
+      "verification": "číta iba validation (test_comparison_uses_only_validation); finálny Model B sa nemení"
     }
   ]
 }

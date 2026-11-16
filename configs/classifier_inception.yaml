@@ -1,0 +1,37 @@
+# Porovnávací tréning InceptionTime (issue #24) – všetko okrem modelu je rovnaké ako
+# configs/classifier.yaml (finálny Model B, 1D ResNet). Experiment po teste: iba validation.
+# Spustenie:  uv run ekg-train-clf --config configs/classifier_inception.yaml [--seed 1 --run-name …]
+
+run_name: clf_inception
+architecture: inceptiontime
+seed: 42
+
+model:                 # InceptionConfig (#24) – hlava rovnaká ako pri ResNete
+  n_filters: 32
+  bottleneck: 32
+  kernel_sizes: [39, 19, 9]
+  depth: 6
+  residual_every: 3
+  dropout: 0.3
+
+data:
+  train: train/classifier
+  val: val/classifier    # early stopping a výber modelu – test množina sa nepoužíva (#22)
+  batch_size: 64
+
+imbalance:
+  pos_weight: train      # train = N_neg / N_pos každého labelu z train množiny; none = bez váh
+
+optimizer:
+  lr: 0.001
+  weight_decay: 0.0001
+
+scheduler:             # ReduceLROnPlateau na val macro AUROC (vyššie = lepšie)
+  factor: 0.5
+  patience: 4
+
+training:
+  max_epochs: 60
+  early_stopping_patience: 10   # koľko epoch bez zlepšenia val macro AUROC, kým sa tréning zastaví
+  min_delta: 0.0005             # menšie zlepšenie AUROC sa nepočíta
+  amp: bf16                     # bf16 = zmiešaná presnosť na GPU (#28), none = float32

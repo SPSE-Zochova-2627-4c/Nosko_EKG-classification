@@ -1,0 +1,18 @@
+{
+  "split": "val/classifier",
+  "n_records": 2150,
+  "runs": {
+    "1D ResNet": [
+      "clf_v1",
+      "clf_v1_s1",
+      "clf_v1_s2"
+    ],
+    "InceptionTime": [
+      "clf_inception",
+      "clf_inception_s1",
+      "clf_inception_s2"
+    ]
+  },
+  "note": "Experiment po teste (#22): iba validation, finálny Model B sa nemení.",
+  "timing": "CPU, 1 vlákno, dávka 1, medián z 200 záznamov"
+}

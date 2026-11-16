@@ -148,6 +148,22 @@ def train_one_epoch(model, loader, device, optimizer, criterion, amp: bool) -> f
 # --- tréning ----------------------------------------------------------------------
 
 
+ARCHITECTURES = ("resnet1d", "inceptiontime")
+
+
+def build_model(cfg: dict) -> torch.nn.Module:
+    """Model podľa cfg["architecture"] (predvolene 1D ResNet z #15; InceptionTime iba pre
+    porovnanie v #24)."""
+    arch = cfg.get("architecture", "resnet1d")
+    if arch == "resnet1d":
+        return ResNet1dClassifier(ClassifierConfig(**cfg["model"]))
+    if arch == "inceptiontime":
+        from ekg.models.inception import InceptionConfig, InceptionTime1d
+
+        return InceptionTime1d(InceptionConfig(**cfg["model"]))
+    raise ValueError(f"Neznáma architektúra {arch!r}, povolené: {ARCHITECTURES}")
+
+
 def _check_no_test(cfg: dict) -> None:
     for key in ("train", "val"):
         if cfg["data"][key].split("/")[0] == "test":
@@ -185,7 +201,7 @@ def train(
         raise ValueError(f"imbalance.pos_weight musí byť 'train' alebo 'none', nie {mode!r}")
     criterion = loss_fn(None if pos_weight is None else pos_weight.to(device))
 
-    model = ResNet1dClassifier(ClassifierConfig(**cfg["model"])).to(device)
+    model = build_model(cfg).to(device)
     opt = torch.optim.Adam(model.parameters(), **cfg["optimizer"])
     sched = torch.optim.lr_scheduler.ReduceLROnPlateau(opt, mode="max", **cfg["scheduler"])
     stopper = EarlyStopping(tr["early_stopping_patience"], tr["min_delta"])  # minimalizuje −AUROC
@@ -276,6 +292,8 @@ def train(
     best_row = next(r for r in rows if int(r["epoch"]) == stopper.best_epoch)
     report = {
         "run_name": cfg["run_name"],
+        "architecture": cfg.get("architecture", "resnet1d"),
+        "n_parameters": sum(p.numel() for p in model.parameters()),
         "seed": seed,
         "device": str(device),
         "amp": "bf16" if amp else "none",

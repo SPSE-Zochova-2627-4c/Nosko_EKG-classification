@@ -120,6 +120,7 @@ EKG záznam (12 × 1000, mV, 100 Hz)
 | zobrazenie | obrázok (12 zvodov, rekonštrukcia, výsledky) a web aplikácia | [zobrazenie.md](docs/zobrazenie.md) |
 | záverečný test | zmrazenie → jediný beh na test množine | [zaverecne_vyhodnotenie.md](docs/zaverecne_vyhodnotenie.md) |
 | mapy dôležitosti | na čo sa modely pozerajú: Integrated Gradients a Grad-CAM (Model B), chyba v čase (Model A); kontrola na validation | [vysvetlenie.md](docs/vysvetlenie.md) |
+| porovnanie architektúr | 1D ResNet vs. InceptionTime na validation (experiment po teste, finálny model sa nemení) | [architektury.md](docs/architektury.md) |
 | externá validácia | zmrazený systém na datasete Georgia (G12EC, 10 286 záznamov): mapovanie, metriky, príčiny poklesu | [externa_validacia.md](docs/externa_validacia.md) |
 | podskupiny | výsledky podľa veku, pohlavia a kvality signálu s 95 % CI (opisne, bez zmeny modelov) | [podskupiny.md](docs/podskupiny.md) |
 

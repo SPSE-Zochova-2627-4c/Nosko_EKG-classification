@@ -692,3 +692,26 @@ záznamoch, prahy sa neprenášajú (AFIB recall 0,68 pri AUROC 0,93) a iné kó
   v reporte zvlášť.
 - V dokumente som najprv napísal, že Chapman nemá ST-T diagnózy – má (napr. 1 158 nešpecifických
   ST-T); opravené na to, čo naozaj chýba (ischémia podľa lokalizácie, LVH iba 15 záznamov).
+
+---
+
+## 2026-11-16 – Porovnanie 1D ResNet a InceptionTime (issue #24)
+
+**Čo pribudlo:** InceptionTime (`src/ekg/models/inception.py`), výber architektúry v tréningu,
+`configs/classifier_inception.yaml`, porovnanie `ekg-compare-arch` a [architektury.md](architektury.md).
+
+**Rozhodnutia:**
+- Issue som robil až po záverečnom teste (Matúš ho zadal po #31). Preto **iba validation**
+  a finálny Model B ostáva `clf_v1` – test z #22 platí iba pre model vybraný pred ním.
+- Férovosť: rovnaká konfigurácia okrem modelu, rovnaká hlava siete, 3 seedy ako pri ResNete v #16,
+  F1 aj s krížovou validáciou prahu, aby výber prahu na validation nezvýhodnil žiadny model.
+
+**Zistenia:** InceptionTime má na validation macro AUROC 0,9442 vs. 0,9386 (lepšia pri každom
+seede, najviac CD a MI), pri F1 sa seedy prekrývajú, AFIB je lepší pri ResNete. Má 4,6× menej
+parametrov, ale na CPU je 4,2× pomalšia (15 vs. 3,5 ms), lebo nezmenšuje dĺžku signálu.
+
+**Omyly a úpravy počas práce:**
+- Párne kernely z článku (40, 20, 10) by pri paddingu nezachovali dĺžku – použité 39, 19, 9.
+- Pri prvom pohľade na výsledky (val AUROC z tréningových logov) to vyzeralo ako jasné víťazstvo
+  InceptionTime; až F1 s krížovou validáciou prahu ukázalo, že pri rozhodnutiach je rozdiel
+  v rámci rozptylu medzi seedmi.

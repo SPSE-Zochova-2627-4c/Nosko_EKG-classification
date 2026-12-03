@@ -59,6 +59,34 @@ def run_one_epoch(model, loader, device, optimizer=None) -> float:
     return total / count
 
 
+def _restore_last(last_path: Path, model, opt, sched, stopper, device) -> int:
+    """Obnoví stav tréningu z last.pt a vráti číslo epochy, od ktorej sa pokračuje."""
+    if not last_path.exists():
+        raise FileNotFoundError(f"{last_path} neexistuje – nie je z čoho pokračovať.")
+    state = torch.load(last_path, map_location=device, weights_only=True)
+    model.load_state_dict(state["model"])
+    opt.load_state_dict(state["optimizer"])
+    sched.load_state_dict(state["scheduler"])
+    stopper.load_state(state["early_stopping"])
+    torch.set_rng_state(state["torch_rng"])
+    return state["epoch"] + 1
+
+
+def _save_last(last_path: Path, model, opt, sched, stopper, epoch: int) -> None:
+    """Uloží všetko, čo treba na presné pokračovanie tréningu po prerušení."""
+    torch.save(
+        {
+            "model": model.state_dict(),
+            "optimizer": opt.state_dict(),
+            "scheduler": sched.state_dict(),
+            "early_stopping": stopper.state(),
+            "epoch": epoch,
+            "torch_rng": torch.get_rng_state(),
+        },
+        last_path,
+    )
+
+
 def train(
     cfg: dict,
     train_ds,
@@ -70,6 +98,8 @@ def train(
     stop_after_epoch: int | None = None,  # iba pre test prerušenia
     verbose: bool = True,
 ) -> dict:
+    """Natrénuje autoencoder na normálnych záznamoch: po epochách minimalizuje MSE, ukladá
+    najlepší model (best.pt) a stav na pokračovanie (last.pt)."""
     device = device or pick_device()
     ckpt_dir.mkdir(parents=True, exist_ok=True)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -85,15 +115,7 @@ def train(
 
     last_path, best_path = ckpt_dir / "last.pt", ckpt_dir / "best.pt"
     if resume:
-        if not last_path.exists():
-            raise FileNotFoundError(f"{last_path} neexistuje – nie je z čoho pokračovať.")
-        state = torch.load(last_path, map_location=device, weights_only=True)
-        model.load_state_dict(state["model"])
-        opt.load_state_dict(state["optimizer"])
-        sched.load_state_dict(state["scheduler"])
-        stopper.load_state(state["early_stopping"])
-        start_epoch = state["epoch"] + 1
-        torch.set_rng_state(state["torch_rng"])
+        start_epoch = _restore_last(last_path, model, opt, sched, stopper, device)
         if verbose:
             print(f"Pokračujem od epochy {start_epoch} (najlepšia val loss {stopper.best:.5f}).")
     log = CsvLog(out_dir / "metrics.csv", FIELDS, append=resume)
@@ -128,17 +150,7 @@ def train(
                 "best": int(is_best),
             }
         )
-        torch.save(
-            {
-                "model": model.state_dict(),
-                "optimizer": opt.state_dict(),
-                "scheduler": sched.state_dict(),
-                "early_stopping": stopper.state(),
-                "epoch": epoch,
-                "torch_rng": torch.get_rng_state(),
-            },
-            last_path,
-        )
+        _save_last(last_path, model, opt, sched, stopper, epoch)
         if verbose:
             mark = " *" if is_best else ""
             print(
@@ -158,6 +170,7 @@ def train(
 
 
 def plot_curves(metrics_csv: Path, out_png: Path) -> None:
+    """Obrázok priebehu tréningovej a validačnej chyby po epochách."""
     import matplotlib
 
     matplotlib.use("Agg")
@@ -190,6 +203,7 @@ def plot_curves(metrics_csv: Path, out_png: Path) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Príkazový riadok ekg-train-ae: natrénuje autoencoder podľa konfigurácie."""
     from ekg.data.dataset import make_dataset
 
     parser = argparse.ArgumentParser(description="Tréning autoencodera na prísnom NORM.")

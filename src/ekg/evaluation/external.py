@@ -354,7 +354,54 @@ def load_dataset(limit: int | None = None) -> tuple[pd.DataFrame, list[np.ndarra
     return pd.DataFrame(rows).set_index("record"), signals
 
 
+def predict_included(pipe, frame: pd.DataFrame, signals: list) -> tuple[list, pd.DataFrame]:
+    """Spustí oba modely na zahrnutých záznamoch; vráti výsledky a tabuľku, v ktorej sú
+    k údajom o zázname pridané skóre anomálie, upozornenie kvality a pravdepodobnosti."""
+    keep = frame["included"].to_numpy()
+    ids = list(frame.index[keep])
+    meta = [
+        contract.Metadata(
+            age=int(frame.loc[i, "age"]) if pd.notna(frame.loc[i, "age"]) else None,
+            sex=frame.loc[i, "sex"],
+            source=SOURCE,
+        )
+        for i in ids
+    ]
+    results = pipe.predict_batch([s for s, k in zip(signals, keep, strict=True) if k], ids, meta)
+    pred = pd.DataFrame(
+        {
+            "error": [r.anomaly.anomaly_score for r in results],
+            "is_anomaly": [r.anomaly.is_anomaly for r in results],
+            "quality_warning": [r.quality.status == "warning" for r in results],
+            **{f"prob_{n}": [r.labels[n].probability for r in results] for n in LABELS},
+        },
+        index=pd.Index(ids, name="record"),
+    )
+    return results, frame[keep].join(pred)
+
+
+def dataset_counts(frame: pd.DataFrame, data: pd.DataFrame, result: dict) -> dict:
+    """Koľko záznamov sa stiahlo, vynechalo a vyhodnotilo (a prečo) – pre report.json."""
+    return {
+        "záznamov stiahnutých": int(len(frame)),
+        "vynechaných": int((~frame["included"]).sum()),
+        "vynechaných – kratšie ako 10 s": int((frame["exclusion"] == "kratší ako 10 s").sum()),
+        "vynechaných – neplatný signál (NaN)": int(
+            frame["exclusion"].fillna("").str.startswith("neplatný").sum()
+        ),
+        "vyhodnotených": int(frame["included"].sum()),
+        "Model B – použiteľných": result["n_classifier"],
+        "Model A – iba sínusový rytmus": result["model_a"]["n_norm"],
+        "Model A – patológia": result["model_a"]["n_abnormal"],
+        "pozitívnych (Model B)": {
+            n: int((data.loc[data["usable_classifier"], n] == 1).sum()) for n in LABELS
+        },  # fmt: skip
+        "varovanie kvality": int(data["quality_warning"].sum()),
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
+    """Príkazový riadok ekg-external: vyhodnotí zmrazené modely na datasete Georgia."""
     from ekg import export
     from ekg.inference import Pipeline
 
@@ -376,26 +423,7 @@ def main(argv: list[str] | None = None) -> int:
     frame, signals = load_dataset(args.limit)
     keep = frame["included"].to_numpy()
     pipe = Pipeline.load()
-    ids = list(frame.index[keep])
-    meta = [
-        contract.Metadata(
-            age=int(frame.loc[i, "age"]) if pd.notna(frame.loc[i, "age"]) else None,
-            sex=frame.loc[i, "sex"],
-            source=SOURCE,
-        )
-        for i in ids
-    ]
-    results = pipe.predict_batch([s for s, k in zip(signals, keep, strict=True) if k], ids, meta)
-    pred = pd.DataFrame(
-        {
-            "error": [r.anomaly.anomaly_score for r in results],
-            "is_anomaly": [r.anomaly.is_anomaly for r in results],
-            "quality_warning": [r.quality.status == "warning" for r in results],
-            **{f"prob_{n}": [r.labels[n].probability for r in results] for n in LABELS},
-        },
-        index=pd.Index(ids, name="record"),
-    )
-    data = frame[keep].join(pred)
+    results, data = predict_included(pipe, frame, signals)
     result = evaluate(data, pipe.label_thresholds, pipe.anomaly_threshold, args.bootstrap)
 
     out_docs, out_pred = results_dir(), paths.OUTPUT_DIR / "externa"
@@ -418,22 +446,7 @@ def main(argv: list[str] | None = None) -> int:
     table = pd.DataFrame(result["labels"]).T.drop(columns="undefined")
     table.index.name = "label"
     table.to_csv(out_docs / "metriky_po_labeloch.csv", float_format="%.4f")
-    counts = {
-        "záznamov stiahnutých": int(len(frame)),
-        "vynechaných": int((~frame["included"]).sum()),
-        "vynechaných – kratšie ako 10 s": int((frame["exclusion"] == "kratší ako 10 s").sum()),
-        "vynechaných – neplatný signál (NaN)": int(
-            frame["exclusion"].fillna("").str.startswith("neplatný").sum()
-        ),
-        "vyhodnotených": int(keep.sum()),
-        "Model B – použiteľných": result["n_classifier"],
-        "Model A – iba sínusový rytmus": result["model_a"]["n_norm"],
-        "Model A – patológia": result["model_a"]["n_abnormal"],
-        "pozitívnych (Model B)": {
-            n: int((data.loc[data["usable_classifier"], n] == 1).sum()) for n in LABELS
-        },  # fmt: skip
-        "varovanie kvality": int(data["quality_warning"].sum()),
-    }
+    counts = dataset_counts(frame, data, result)
     report = {
         "dataset": SOURCE,
         "doi": "10.13026/34va-7q14",

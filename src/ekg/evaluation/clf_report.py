@@ -26,6 +26,7 @@ import hashlib
 import json
 import shutil
 import sys
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -200,6 +201,7 @@ def _group_stats(targets: np.ndarray, decisions: np.ndarray) -> dict:
 
 
 def by_number_of_labels(targets: np.ndarray, decisions: np.ndarray) -> pd.DataFrame:
+    """Úspešnosť podľa počtu porúch, ktoré záznam naozaj má."""
     n = targets.sum(axis=1).astype(int)
     rows = {}
     for k in np.unique(n):
@@ -332,6 +334,7 @@ def largest_errors(
 
 
 def plot_confusion(per_label: dict, path) -> None:
+    """Obrázok matíc zámen pre všetky poruchy."""
     import matplotlib
 
     matplotlib.use("Agg")
@@ -375,6 +378,7 @@ def load_val(run: str):
 
 
 def load_metadata(ecg_ids) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Vek, pohlavie, šum a SCP kódy záznamov (vek nad 89 sa berie ako 90)."""
     from ekg.data import ptbxl
     from ekg.data.labels import NOISE_COLUMNS, _filled
 
@@ -402,23 +406,65 @@ def _clean(value):
     return value
 
 
-def main(argv: list[str] | None = None) -> int:
+def _load_matching_thresholds(run: str) -> tuple[dict, str, np.ndarray]:
+    """Prahy z thresholds.json, SHA256 checkpointu a vektor prahov v poradí LABELS.
+    Prahy musia patriť presne k tomuto checkpointu."""
     from ekg import label_thresholds as lt
 
-    parser = argparse.ArgumentParser(description="Vyhodnotenie klasifikátora na validation.")
-    parser.add_argument("--run", default="clf_v1")
-    parser.add_argument("--docs", action="store_true", help="skopíruje výstupy do docs/vysledky")
-    args = parser.parse_args(argv)
-
-    ckpt_path = paths.CHECKPOINT_DIR / args.run / "best.pt"
-    th_data = lt.load_thresholds(paths.CHECKPOINT_DIR / args.run / "thresholds.json")
+    ckpt_path = paths.CHECKPOINT_DIR / run / "best.pt"
+    th_data = lt.load_thresholds(paths.CHECKPOINT_DIR / run / "thresholds.json")
     digest = hashlib.sha256(ckpt_path.read_bytes()).hexdigest()
     if th_data["checkpoint_sha256"] != digest:
         raise ValueError(
             "Prahy nepatria k tomuto checkpointu (iný SHA256). Spusti ekg-calibrate-clf."
         )
-    thresholds = np.array([th_data["labels"][n]["threshold"] for n in LABELS])
+    return th_data, digest, np.array([th_data["labels"][n]["threshold"] for n in LABELS])
 
+
+def _print_report(table: pd.DataFrame, per_label: dict, summ: dict) -> None:
+    cols = ["threshold", "support", "n_neg", "TP", "FP", "TN", "FN", "precision", "recall",
+            "specificity", "F1", "AUROC", "AUPRC"]  # fmt: skip
+    print(table[cols].to_string(float_format=lambda v: f"{v:.3f}"))
+    for name, m in per_label.items():
+        for metric, reason in m["undefined"].items():
+            print(f"  {name}: {metric} nedefinované – {reason}")
+    mac, mic = summ["macro"], summ["micro"]
+    print(
+        f"\nmacro: precision {mac['precision']:.3f}, recall {mac['recall']:.3f}, "
+        f"F1 {mac['F1']:.3f}, AUROC {mac['AUROC']:.3f}, AUPRC {mac['AUPRC']:.3f}"
+    )
+    print(
+        f"micro: precision {mic['precision']:.3f}, recall {mic['recall']:.3f}, "
+        f"F1 {mic['F1']:.3f}, AUROC {mic['AUROC']:.3f}, AUPRC {mic['AUPRC']:.3f}"
+    )
+    pr = summ["per_record"]
+    print(
+        f"záznamy: bez chyby {pr['exact_match']:.3f}, Hamming loss {pr['hamming_loss']:.3f}, "
+        f"s aspoň jednou chybou {pr['records_with_error']}"
+    )
+
+
+def _copy_to_docs(out: Path, run: str) -> None:
+    """Skopíruje JSON a CSV výstupy do docs/vysledky a matice zámen do docs/obrazky."""
+    docs = paths.PROJECT_ROOT / "docs" / "vysledky" / run / "hodnotenie"
+    docs.mkdir(parents=True, exist_ok=True)
+    for f in sorted(out.iterdir()):
+        if f.suffix in (".json", ".csv"):
+            shutil.copy(f, docs / f.name)
+    images = paths.PROJECT_ROOT / "docs" / "obrazky"
+    images.mkdir(parents=True, exist_ok=True)
+    shutil.copy(out / "matice_zamen.png", images / f"{run}_matice_zamen.png")
+    print(f"Skopírované do {docs}")
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Príkazový riadok ekg-clf-report: vyhodnotí klasifikátor na validation."""
+    parser = argparse.ArgumentParser(description="Vyhodnotenie klasifikátora na validation.")
+    parser.add_argument("--run", default="clf_v1")
+    parser.add_argument("--docs", action="store_true", help="skopíruje výstupy do docs/vysledky")
+    args = parser.parse_args(argv)
+
+    th_data, digest, thresholds = _load_matching_thresholds(args.run)
     probs, targets, ecg_ids, ckpt = load_val(args.run)
     decisions = probs >= thresholds
     meta, scp = load_metadata(ecg_ids)
@@ -472,38 +518,11 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     print(f"Validation: {len(targets)} záznamov ({report['n_records_without_label']} bez labelu)\n")
-    cols = ["threshold", "support", "n_neg", "TP", "FP", "TN", "FN", "precision", "recall",
-            "specificity", "F1", "AUROC", "AUPRC"]  # fmt: skip
-    print(table[cols].to_string(float_format=lambda v: f"{v:.3f}"))
-    for name, m in per_label.items():
-        for metric, reason in m["undefined"].items():
-            print(f"  {name}: {metric} nedefinované – {reason}")
-    mac, mic = summ["macro"], summ["micro"]
-    print(
-        f"\nmacro: precision {mac['precision']:.3f}, recall {mac['recall']:.3f}, "
-        f"F1 {mac['F1']:.3f}, AUROC {mac['AUROC']:.3f}, AUPRC {mac['AUPRC']:.3f}"
-    )
-    print(
-        f"micro: precision {mic['precision']:.3f}, recall {mic['recall']:.3f}, "
-        f"F1 {mic['F1']:.3f}, AUROC {mic['AUROC']:.3f}, AUPRC {mic['AUPRC']:.3f}"
-    )
-    pr = summ["per_record"]
-    print(
-        f"záznamy: bez chyby {pr['exact_match']:.3f}, Hamming loss {pr['hamming_loss']:.3f}, "
-        f"s aspoň jednou chybou {pr['records_with_error']}"
-    )
+    _print_report(table, per_label, summ)
     print(f"\nVýstupy: {out}")
 
     if args.docs:
-        docs = paths.PROJECT_ROOT / "docs" / "vysledky" / args.run / "hodnotenie"
-        docs.mkdir(parents=True, exist_ok=True)
-        for f in sorted(out.iterdir()):
-            if f.suffix in (".json", ".csv"):
-                shutil.copy(f, docs / f.name)
-        images = paths.PROJECT_ROOT / "docs" / "obrazky"
-        images.mkdir(parents=True, exist_ok=True)
-        shutil.copy(out / "matice_zamen.png", images / f"{args.run}_matice_zamen.png")
-        print(f"Skopírované do {docs}")
+        _copy_to_docs(out, args.run)
     return 0
 
 

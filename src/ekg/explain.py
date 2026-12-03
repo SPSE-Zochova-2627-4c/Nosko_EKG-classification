@@ -405,6 +405,7 @@ def run_check(out_dir: Path, n_random: int = 30) -> dict:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Príkazový riadok ekg-explain: mapy dôležitosti a chyba v čase pre záznam."""
     from ekg import inference, paths
 
     parser = argparse.ArgumentParser(description="Mapy dôležitosti a chyba v čase (#27).")

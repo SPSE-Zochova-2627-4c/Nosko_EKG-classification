@@ -46,6 +46,7 @@ def build_table(db: pd.DataFrame, manifest: pd.DataFrame, quality: pd.DataFrame)
 
 
 def basic_counts(t: pd.DataFrame, db: pd.DataFrame) -> dict:
+    """Základné počty datasetu: záznamy, pacienti, obdobie nahrávania."""
     per_patient = t.groupby("patient_id").size()
     dates = pd.to_datetime(db["recording_date"])
     return {
@@ -62,6 +63,7 @@ def basic_counts(t: pd.DataFrame, db: pd.DataFrame) -> dict:
 
 
 def missing_values(t: pd.DataFrame, db: pd.DataFrame) -> pd.DataFrame:
+    """Tabuľka chýbajúcich alebo nezvyčajných hodnôt v metadátach."""
     rows = {
         "vek chýba": int(t["age"].isna().sum() - t["age_over_89"].sum()),
         "vek > 89 (PTB-XL uvádza 300)": int(t["age_over_89"].sum()),
@@ -121,6 +123,7 @@ def top_combinations(t: pd.DataFrame, n: int = 12) -> pd.DataFrame:
 
 
 def demographics_by_label(t: pd.DataFrame) -> pd.DataFrame:
+    """Vek a pohlavie pacientov v každej skupine porúch."""
     rows = {}
     for g in [*GROUPS, "všetky"]:
         sub = t if g == "všetky" else t[t[g] == 1]
@@ -153,6 +156,7 @@ def _plt():
 
 
 def plot_labels(lc: pd.DataFrame, path) -> None:
+    """Stĺpcový graf počtu záznamov v jednotlivých skupinách porúch."""
     plt = _plt()
     names = [*GROUPS, "prísny NORM"]
     fig, ax = plt.subplots(figsize=(9, 4.5))
@@ -178,6 +182,7 @@ def plot_labels(lc: pd.DataFrame, path) -> None:
 
 
 def plot_cooccurrence(conditional: pd.DataFrame, counts: pd.DataFrame, path) -> None:
+    """Mapa spoločného výskytu porúch (podiel záznamov s druhou poruchou)."""
     plt = _plt()
     fig, ax = plt.subplots(figsize=(7, 5.5))
     im = ax.imshow(conditional.to_numpy(), cmap="Blues", vmin=0, vmax=1)
@@ -207,6 +212,7 @@ def plot_cooccurrence(conditional: pd.DataFrame, counts: pd.DataFrame, path) -> 
 
 
 def plot_labels_per_record(lpr: pd.Series, path) -> None:
+    """Stĺpcový graf počtu porúch na jeden záznam."""
     plt = _plt()
     fig, ax = plt.subplots(figsize=(6, 4))
     ax.bar([str(i) for i in lpr.index], lpr.to_numpy(), color="tab:purple")
@@ -224,6 +230,7 @@ def plot_labels_per_record(lpr: pd.Series, path) -> None:
 
 
 def plot_age_sex(t: pd.DataFrame, path) -> None:
+    """Histogram veku podľa pohlavia a rozdelenie pohlaví."""
     plt = _plt()
     fig, (a, b) = plt.subplots(1, 2, figsize=(12, 4.5))
     bins = np.arange(0, 95, 5)
@@ -249,6 +256,7 @@ def plot_age_sex(t: pd.DataFrame, path) -> None:
 
 
 def main() -> int:
+    """Príkazový riadok ekg-explore: spočíta prieskum dát a uloží tabuľky a obrázky."""
     from ekg.data import labels, ptbxl, splits
     from ekg.quality import QUALITY_VERSION
 

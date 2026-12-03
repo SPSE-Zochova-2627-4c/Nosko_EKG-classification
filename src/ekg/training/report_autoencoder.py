@@ -30,6 +30,7 @@ LABELS = list(contract.LABELS)
 
 
 def group_table(frame: pd.DataFrame) -> pd.DataFrame:
+    """Chyba rekonštrukcie podľa skupín (prísny NORM a jednotlivé poruchy)."""
     groups = {"prísny NORM": frame["strict_norm"]}
     no_label = (frame[LABELS].sum(axis=1) == 0) & ~frame["strict_norm"]
     groups["bez labelu, nie prísny NORM"] = no_label
@@ -55,6 +56,7 @@ def auroc(frame: pd.DataFrame, column: str) -> float:
 
 
 def plot(frame: pd.DataFrame, path) -> None:
+    """Obrázok rozdelenia chyby rekonštrukcie podľa skupín."""
     import matplotlib
 
     matplotlib.use("Agg")
@@ -91,6 +93,7 @@ def plot(frame: pd.DataFrame, path) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Príkazový riadok ekg-ae-report: správa o autoenkóderi na validation."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--run", default="ae_v1")
     args = parser.parse_args(argv)

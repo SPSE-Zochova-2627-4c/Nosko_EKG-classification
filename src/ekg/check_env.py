@@ -18,6 +18,7 @@ REQUIRED = ["numpy", "pandas", "scipy", "sklearn", "wfdb", "matplotlib", "yaml",
 
 
 def pick_device():
+    """Najlepšie dostupné zariadenie (CUDA alebo ROCm, MPS, inak CPU) a jeho popis."""
     import torch
 
     if torch.cuda.is_available():  # platí pre NVIDIA CUDA aj AMD ROCm
@@ -29,6 +30,7 @@ def pick_device():
 
 
 def check_imports() -> bool:
+    """Overí, že sú nainštalované všetky potrebné knižnice, a vypíše ich verzie."""
     ok = True
     for name in REQUIRED:
         try:
@@ -41,6 +43,7 @@ def check_imports() -> bool:
 
 
 def check_dirs() -> bool:
+    """Overí, že existujú adresáre projektu (dáta, checkpointy, výstupy)."""
     ok = True
     for label, directory in [
         ("dáta", paths.DATA_DIR),
@@ -59,6 +62,7 @@ def check_dirs() -> bool:
 
 
 def check_training_step() -> bool:
+    """Spustí jeden krok tréningu na malej sieti, aby sa overilo, že PyTorch funguje."""
     import torch
     from torch import nn
 
@@ -85,6 +89,7 @@ def check_training_step() -> bool:
 
 
 def main() -> int:
+    """Príkazový riadok ekg-check: skontroluje prostredie a vypíše výsledok."""
     print(f"Python {sys.version.split()[0]} | {platform.system()} {platform.machine()}")
     print(f"Projekt: {paths.PROJECT_ROOT}\n")
 

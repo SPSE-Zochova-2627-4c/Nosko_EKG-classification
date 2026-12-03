@@ -134,6 +134,7 @@ def environment_info() -> dict[str, str]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Príkazový riadok ekg-gpu-bench: porovná rýchlosť tréningu na CPU a GPU."""
     parser = argparse.ArgumentParser(description="Rýchlosť tréningu CPU vs. GPU.")
     parser.add_argument("--steps", type=int, default=30, help="merané kroky (predvolene 30)")
     parser.add_argument("--warmup", type=int, default=5, help="nemerané úvodné kroky")

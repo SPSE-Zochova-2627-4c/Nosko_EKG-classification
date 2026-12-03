@@ -132,6 +132,7 @@ def assess_dataset(signals: np.ndarray, ids: np.ndarray, db: pd.DataFrame) -> pd
 
 
 def report(quality: pd.DataFrame, split: pd.Series) -> str:
+    """Textový súhrn upozornení na kvalitu signálu podľa množín."""
     flags = ["flat_lead", "extreme_amplitude", "saturation", *ANNOTATIONS]
     q = quality.join(split.rename("split"))
     counts = q.groupby("split")[flags].sum().T.reindex(columns=["train", "val", "test"])
@@ -156,6 +157,7 @@ def report(quality: pd.DataFrame, split: pd.Series) -> str:
 
 
 def main() -> int:
+    """Príkazový riadok ekg-quality: skontroluje kvalitu všetkých záznamov."""
     from ekg.data import ptbxl, splits
     from ekg.data.cache import SignalCache
     from ekg.paths import PROJECT_ROOT

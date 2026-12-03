@@ -90,6 +90,256 @@
       "affects_results": false,
       "reason": "nový súbor: porovnanie 1D ResNet a InceptionTime na validation, CLI ekg-compare-arch",
       "verification": "číta iba validation (test_comparison_uses_only_validation); finálny Model B sa nemení"
+    },
+    {
+      "file": "src/ekg/anomaly_threshold.py",
+      "sha256_before": "63fa4d83f16a8fd3334bd6412ebcab50bb168242ed894abe4a8f9e4b938f1c42",
+      "sha256_now": "191aea6f74b47818d7338e9832ad3b427a6d0731acbab3e391be0bd9552ec744",
+      "date": "2026-12-03",
+      "issue": "čitateľnosť kódu",
+      "reason": "doplnené docstringy k funkciám; kód sa nezmenil",
+      "affects_results": false,
+      "verification": "strom AST bez docstringov je pred zmenou a po nej identický (overené skriptom), testy aj ekg-final-eval --check prechádzajú"
+    },
+    {
+      "file": "src/ekg/check_env.py",
+      "sha256_before": "39017040e20df03b9d4fe2b64ccad88a9cc6481876c8d6fbc739336cb2502a35",
+      "sha256_now": "0cf0f0aaa0560fe5fab299bf03e7ec8f29e08463ffeebb92ea1b859bfe435524",
+      "date": "2026-12-03",
+      "issue": "čitateľnosť kódu",
+      "reason": "doplnené docstringy k funkciám; kód sa nezmenil",
+      "affects_results": false,
+      "verification": "strom AST bez docstringov je pred zmenou a po nej identický (overené skriptom), testy aj ekg-final-eval --check prechádzajú"
+    },
+    {
+      "file": "src/ekg/data/check_pipeline.py",
+      "sha256_before": "d19b18184b24960e62c5cc198cf294185a1223cd00c558afacb047a5d8d48d41",
+      "sha256_now": "10b6ee0402ae488400b5d5b98739ecb8011712f76b6bbc190de11fbdd5ba8d1f",
+      "date": "2026-12-03",
+      "issue": "čitateľnosť kódu",
+      "reason": "doplnené docstringy k funkciám; kód sa nezmenil",
+      "affects_results": false,
+      "verification": "strom AST bez docstringov je pred zmenou a po nej identický (overené skriptom), testy aj ekg-final-eval --check prechádzajú"
+    },
+    {
+      "file": "src/ekg/data/dataset.py",
+      "sha256_before": "3915e35c240bf2b54f634301c9d8fe74b075c1f736e2b1b94480050aaecb8a76",
+      "sha256_now": "ae46ad53275384474bd44629f1daaea1832e3b05e2e7d9a943e91d7286856773",
+      "date": "2026-12-03",
+      "issue": "čitateľnosť kódu",
+      "reason": "doplnené docstringy k funkciám; kód sa nezmenil",
+      "affects_results": false,
+      "verification": "strom AST bez docstringov je pred zmenou a po nej identický (overené skriptom), testy aj ekg-final-eval --check prechádzajú"
+    },
+    {
+      "file": "src/ekg/data/download.py",
+      "sha256_before": "8c0b99cd48a108a9578a7d798195b6d0f22ba507a11ec688e4366afd5a2fe34f",
+      "sha256_now": "1e61f357dccad48b1da0bac7a5f96a250849605fd88b54b78dc127ac3d48ccf8",
+      "date": "2026-12-03",
+      "issue": "čitateľnosť kódu",
+      "reason": "doplnené docstringy k funkciám; kód sa nezmenil",
+      "affects_results": false,
+      "verification": "strom AST bez docstringov je pred zmenou a po nej identický (overené skriptom), testy aj ekg-final-eval --check prechádzajú"
+    },
+    {
+      "file": "src/ekg/data/explore.py",
+      "sha256_before": "ee449fe3beb676f0aa7e823057f8b0fd1aa2f9f6a921be07347aba229ddacf30",
+      "sha256_now": "27d62913b5081b26049190e815a685a9c1279030878b4ad9ec5ec75215382c4c",
+      "date": "2026-12-03",
+      "issue": "čitateľnosť kódu",
+      "reason": "doplnené docstringy k funkciám; kód sa nezmenil",
+      "affects_results": false,
+      "verification": "strom AST bez docstringov je pred zmenou a po nej identický (overené skriptom), testy aj ekg-final-eval --check prechádzajú"
+    },
+    {
+      "file": "src/ekg/data/ptbxl.py",
+      "sha256_before": "6d006c0147db424031533924ca520fece32355480bff434c327f71384dc9726c",
+      "sha256_now": "96ad236f8b69f18c7f236ca7b173da506a25f74a16b64583dd8422d57451e283",
+      "date": "2026-12-03",
+      "issue": "čitateľnosť kódu",
+      "reason": "doplnené docstringy k funkciám; kód sa nezmenil",
+      "affects_results": false,
+      "verification": "strom AST bez docstringov je pred zmenou a po nej identický (overené skriptom), testy aj ekg-final-eval --check prechádzajú"
+    },
+    {
+      "file": "src/ekg/data/splits.py",
+      "sha256_before": "6ee0728518949c90e1dfeffea45dec3b4b8f66fed736d2131336c01a29b3d201",
+      "sha256_now": "ab078d73f5d3feb73b9715b90e8ec9f5ffd467ffe7bf78e225f663941980fb3a",
+      "date": "2026-12-03",
+      "issue": "čitateľnosť kódu",
+      "reason": "doplnené docstringy k funkciám; kód sa nezmenil",
+      "affects_results": false,
+      "verification": "strom AST bez docstringov je pred zmenou a po nej identický (overené skriptom), testy aj ekg-final-eval --check prechádzajú"
+    },
+    {
+      "file": "src/ekg/evaluation/ae_analysis.py",
+      "sha256_before": "706c3091c6c72f8633d3c95f831d4ceaa06eb2b66c1d9b3d1181af9064cde9aa",
+      "sha256_now": "82b7baf57eb8bc0f29d6782c3ac91388f130253481ae81afcd1991fab6014e30",
+      "date": "2026-12-03",
+      "issue": "čitateľnosť kódu",
+      "reason": "refaktoring pre čitateľnosť: z funkcie main vyňaté _save_examples a _print_analysis; doplnené docstringy; správanie sa nemení",
+      "affects_results": false,
+      "verification": "iba presun existujúceho kódu do pomenovaných funkcií v tom istom poradí; vstupy, výpočty ani výstupy sa nezmenili; testy aj ekg-final-eval --check prechádzajú"
+    },
+    {
+      "file": "src/ekg/evaluation/architectures.py",
+      "sha256_before": "2066cd6bbacc73c1da82fbde6d5ad2cf8859df2875f8f40a2809848ff492b2a8",
+      "sha256_now": "2536d805a8a725ef0c1e4865cdbc5d4dd962cffb0cf3d2689dc351742b094843",
+      "date": "2026-12-03",
+      "issue": "čitateľnosť kódu",
+      "reason": "doplnené docstringy k funkciám; kód sa nezmenil",
+      "affects_results": false,
+      "verification": "strom AST bez docstringov je pred zmenou a po nej identický (overené skriptom), testy aj ekg-final-eval --check prechádzajú"
+    },
+    {
+      "file": "src/ekg/evaluation/clf_report.py",
+      "sha256_before": "4ff7f4d4fab90f7487dc7e3417d7fa74d1662ee94a509241fb184f128ed8b7ea",
+      "sha256_now": "7ca0b334100e84e304f6cac28e4b2cfea29d1e9ef836c7b9c2bf3a80eacf0688",
+      "date": "2026-12-03",
+      "issue": "čitateľnosť kódu",
+      "reason": "refaktoring pre čitateľnosť: z funkcie main vyňaté _load_matching_thresholds, _print_report, _copy_to_docs; doplnené docstringy; správanie sa nemení",
+      "affects_results": false,
+      "verification": "iba presun existujúceho kódu do pomenovaných funkcií v tom istom poradí; vstupy, výpočty ani výstupy sa nezmenili; testy aj ekg-final-eval --check prechádzajú"
+    },
+    {
+      "file": "src/ekg/evaluation/external.py",
+      "sha256_before": "87195e05c9b4f7b6707998c2b2a8695155dd57d94b994ee52bfdae89281f42e5",
+      "sha256_now": "f3658ab6ced60f0ce0661ba824d1609f41d4b9e090ad9e8c63203f36901d87c9",
+      "date": "2026-12-03",
+      "issue": "čitateľnosť kódu",
+      "reason": "refaktoring pre čitateľnosť: z funkcie main vyňaté predict_included a dataset_counts; doplnené docstringy; správanie sa nemení",
+      "affects_results": false,
+      "verification": "iba presun existujúceho kódu do pomenovaných funkcií v tom istom poradí; vstupy, výpočty ani výstupy sa nezmenili; testy aj ekg-final-eval --check prechádzajú"
+    },
+    {
+      "file": "src/ekg/evaluation/final_evaluation.py",
+      "sha256_before": "f2ea2815ed966397c4efd9e2d066e49ff89d97e9866da4137aebeb090cb3cc27",
+      "sha256_now": "ca0b45a14e7af6898b76cdd7118f15143d995b3e78eb525746aa4f4259556201",
+      "date": "2026-12-03",
+      "issue": "čitateľnosť kódu",
+      "reason": "refaktoring pre čitateľnosť: funkcia run rozdelená na _refuse_reason, _autoencoder_frame, _write_classifier_tables, _print_summary; doplnené docstringy; správanie sa nemení",
+      "affects_results": false,
+      "verification": "iba presun existujúceho kódu do pomenovaných funkcií v tom istom poradí; vstupy, výpočty ani výstupy sa nezmenili; testy aj ekg-final-eval --check prechádzajú"
+    },
+    {
+      "file": "src/ekg/evaluation/subgroups.py",
+      "sha256_before": "35d61a99204945c8ca8de1b017ad2356e7a0f8af9d6fd5a5900677e8e56df316",
+      "sha256_now": "008a5e0fa4e36f69d5e920418bda25948c914c04e1b8d715cfb963e6dfeeb537",
+      "date": "2026-12-03",
+      "issue": "čitateľnosť kódu",
+      "reason": "doplnené docstringy k funkciám; kód sa nezmenil",
+      "affects_results": false,
+      "verification": "strom AST bez docstringov je pred zmenou a po nej identický (overené skriptom), testy aj ekg-final-eval --check prechádzajú"
+    },
+    {
+      "file": "src/ekg/explain.py",
+      "sha256_before": "dc6d319b4e66b465cb2602890bff2ea6fc4921f10b6a28eb776a316020d6b05a",
+      "sha256_now": "3a246e4d4fc1c8625cb694fce6151b00981fac70c7de291378ea08a75d29262a",
+      "date": "2026-12-03",
+      "issue": "čitateľnosť kódu",
+      "reason": "doplnené docstringy k funkciám; kód sa nezmenil",
+      "affects_results": false,
+      "verification": "strom AST bez docstringov je pred zmenou a po nej identický (overené skriptom), testy aj ekg-final-eval --check prechádzajú"
+    },
+    {
+      "file": "src/ekg/export.py",
+      "sha256_before": "9d3f5132a27c068615f8ab68e6e43c401b28165a912548b444f1ee7083347727",
+      "sha256_now": "ca26a107ccd2a530945bcfa234bdf4338e6fb6ea589e21f41a495fb8dfb45bf1",
+      "date": "2026-12-03",
+      "issue": "čitateľnosť kódu",
+      "reason": "doplnené docstringy k funkciám; kód sa nezmenil",
+      "affects_results": false,
+      "verification": "strom AST bez docstringov je pred zmenou a po nej identický (overené skriptom), testy aj ekg-final-eval --check prechádzajú"
+    },
+    {
+      "file": "src/ekg/gpu_benchmark.py",
+      "sha256_before": "98166139822c2a7a60034738e632a9d0abddf30e0a97c8b89640534aca41a92f",
+      "sha256_now": "ade8394ae41be6bdff04a645f9acd3d5260153cd53ad8667628ee31647863015",
+      "date": "2026-12-03",
+      "issue": "čitateľnosť kódu",
+      "reason": "doplnené docstringy k funkciám; kód sa nezmenil",
+      "affects_results": false,
+      "verification": "strom AST bez docstringov je pred zmenou a po nej identický (overené skriptom), testy aj ekg-final-eval --check prechádzajú"
+    },
+    {
+      "file": "src/ekg/inference.py",
+      "sha256_before": "cf1675647db9a978b7ed4594e41e8a9427c10db56ab96073ccd0f0bc7d895fbd",
+      "sha256_now": "28959fe5a419e3eaf4b0c35d24f7ccb9d2247123170dadda88869271dc8104dd",
+      "date": "2026-12-03",
+      "issue": "čitateľnosť kódu",
+      "reason": "doplnené docstringy k funkciám; kód sa nezmenil",
+      "affects_results": false,
+      "verification": "strom AST bez docstringov je pred zmenou a po nej identický (overené skriptom), testy aj ekg-final-eval --check prechádzajú"
+    },
+    {
+      "file": "src/ekg/label_thresholds.py",
+      "sha256_before": "9664e0ce3c7fb157370a0af4f6215efbca9c3a45806b8c0f0fde098d8f2cb152",
+      "sha256_now": "7a78f7da724f517371bb07f490ab7e72cddb7dee0712c33593492f13e090d1a4",
+      "date": "2026-12-03",
+      "issue": "čitateľnosť kódu",
+      "reason": "doplnené docstringy k funkciám; kód sa nezmenil",
+      "affects_results": false,
+      "verification": "strom AST bez docstringov je pred zmenou a po nej identický (overené skriptom), testy aj ekg-final-eval --check prechádzajú"
+    },
+    {
+      "file": "src/ekg/preprocessing.py",
+      "sha256_before": "104f0f25cf34b39845dfb2186e2d77bb35472e8195aa405a6ae67f72a9fbce6c",
+      "sha256_now": "a9b21ed3ad7a5e60bb59caf040aa30f174fd81397bcc0cfad8ca5dfed1b162cd",
+      "date": "2026-12-03",
+      "issue": "čitateľnosť kódu",
+      "reason": "doplnené docstringy k funkciám; kód sa nezmenil",
+      "affects_results": false,
+      "verification": "strom AST bez docstringov je pred zmenou a po nej identický (overené skriptom), testy aj ekg-final-eval --check prechádzajú"
+    },
+    {
+      "file": "src/ekg/quality.py",
+      "sha256_before": "1eb99946a020f0475ce55cf2b9b30c49498d163d2d49f8580dcb82fb388fe41d",
+      "sha256_now": "19f2a21d0d47277fc68722665a3f8572f09d94c82561f147a2a58ddb0ff33cef",
+      "date": "2026-12-03",
+      "issue": "čitateľnosť kódu",
+      "reason": "doplnené docstringy k funkciám; kód sa nezmenil",
+      "affects_results": false,
+      "verification": "strom AST bez docstringov je pred zmenou a po nej identický (overené skriptom), testy aj ekg-final-eval --check prechádzajú"
+    },
+    {
+      "file": "src/ekg/training/report_autoencoder.py",
+      "sha256_before": "c5fd3058641dd26ff19859e77ddd7fe988e9864554e8db7fea2a9ce3cf95ee82",
+      "sha256_now": "8b6953eb8fc7ec7f8b929112f497c736f2010727281ea09945e942858afd94ca",
+      "date": "2026-12-03",
+      "issue": "čitateľnosť kódu",
+      "reason": "doplnené docstringy k funkciám; kód sa nezmenil",
+      "affects_results": false,
+      "verification": "strom AST bez docstringov je pred zmenou a po nej identický (overené skriptom), testy aj ekg-final-eval --check prechádzajú"
+    },
+    {
+      "file": "src/ekg/training/train_autoencoder.py",
+      "sha256_before": "05838691d56dd68d3c30c373ecf98cccfb759da0b61cc7dfdef5d235959bae2a",
+      "sha256_now": "342d20b84e22cf04717f3332176324b3eeb87a29674f8e2cf8ed2b2422663179",
+      "date": "2026-12-03",
+      "issue": "čitateľnosť kódu",
+      "reason": "refaktoring pre čitateľnosť: z funkcie train vyňaté _restore_last a _save_last; doplnené docstringy; správanie sa nemení",
+      "affects_results": false,
+      "verification": "iba presun existujúceho kódu do pomenovaných funkcií v tom istom poradí; vstupy, výpočty ani výstupy sa nezmenili; testy aj ekg-final-eval --check prechádzajú"
+    },
+    {
+      "file": "src/ekg/training/train_classifier.py",
+      "sha256_before": "d6de91e622bb7dd0e1b5d8258ad61ee3020d64bbaf5d9572d9e47668c9ca89b6",
+      "sha256_now": "680a2644cc54519e2ce302b0105b106974f90bbebae2aa40061373a1a319ceb2",
+      "date": "2026-12-03",
+      "issue": "čitateľnosť kódu",
+      "reason": "refaktoring pre čitateľnosť: funkcia train rozdelená na pomocné _pos_weight, _restore_last, _save_last, _print_epoch; doplnené docstringy; správanie sa nemení",
+      "affects_results": false,
+      "verification": "iba presun existujúceho kódu do pomenovaných funkcií v tom istom poradí; vstupy, výpočty ani výstupy sa nezmenili; testy aj ekg-final-eval --check prechádzajú"
+    },
+    {
+      "file": "src/ekg/visualization.py",
+      "sha256_before": "ab5fc7c6dea1d3a47a8731e4447c8e9d94539c2449a6dfac4d4ca07da22f0f9a",
+      "sha256_now": "2af8201662310a4144d7918f0d5355dfcbf56169c281f7a93c7109f402253462",
+      "date": "2026-12-03",
+      "issue": "čitateľnosť kódu",
+      "reason": "doplnené docstringy k funkciám; kód sa nezmenil",
+      "affects_results": false,
+      "verification": "strom AST bez docstringov je pred zmenou a po nej identický (overené skriptom), testy aj ekg-final-eval --check prechádzajú"
     }
   ]
 }

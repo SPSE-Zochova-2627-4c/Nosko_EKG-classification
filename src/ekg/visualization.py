@@ -165,6 +165,7 @@ def _plot_labels(ax, result: PredictionResult) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Príkazový riadok ekg-show: obrázok EKG, rekonštrukcie a výsledkov."""
     from ekg import inference
 
     parser = argparse.ArgumentParser(description="Obrázok EKG, rekonštrukcie a výsledkov.")

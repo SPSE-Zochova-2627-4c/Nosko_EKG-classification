@@ -129,6 +129,7 @@ def bce(probs: np.ndarray, targets: np.ndarray) -> float:
 
 
 def train_one_epoch(model, loader, device, optimizer, criterion, amp: bool) -> float:
+    """Jedna epocha učenia; vráti priemernú stratu cez záznamy."""
     model.train()
     total, count = 0.0, 0
     for batch in loader:
@@ -170,6 +171,59 @@ def _check_no_test(cfg: dict) -> None:
             raise ValueError("Test množina sa pri tréningu nepoužíva (je zamknutá pre #22).")
 
 
+def _pos_weight(cfg: dict, train_targets: np.ndarray) -> tuple[str, torch.Tensor | None]:
+    """Režim váženia zriedkavých porúch z konfigurácie a príslušné váhy (None = bez váh)."""
+    mode = cfg["imbalance"]["pos_weight"]
+    if mode == "train":
+        return mode, compute_pos_weight(train_targets)
+    if mode == "none":
+        return mode, None
+    raise ValueError(f"imbalance.pos_weight musí byť 'train' alebo 'none', nie {mode!r}")
+
+
+def _restore_last(last_path: Path, model, opt, sched, stopper, device) -> int:
+    """Obnoví stav tréningu z last.pt a vráti číslo epochy, od ktorej sa pokračuje."""
+    if not last_path.exists():
+        raise FileNotFoundError(f"{last_path} neexistuje – nie je z čoho pokračovať.")
+    state = torch.load(last_path, map_location=device, weights_only=True)
+    model.load_state_dict(state["model"])
+    opt.load_state_dict(state["optimizer"])
+    sched.load_state_dict(state["scheduler"])
+    stopper.load_state(state["early_stopping"])
+    torch.set_rng_state(state["torch_rng"])
+    if device.type == "cuda" and state.get("cuda_rng") is not None:
+        torch.cuda.set_rng_state(state["cuda_rng"], device)
+    return state["epoch"] + 1
+
+
+def _save_last(last_path: Path, model, opt, sched, stopper, epoch: int, device) -> None:
+    """Uloží všetko, čo treba na presné pokračovanie tréningu po prerušení."""
+    torch.save(
+        {
+            "model": model.state_dict(),
+            "optimizer": opt.state_dict(),
+            "scheduler": sched.state_dict(),
+            "early_stopping": stopper.state(),
+            "epoch": epoch,
+            "torch_rng": torch.get_rng_state(),
+            "cuda_rng": torch.cuda.get_rng_state(device) if device.type == "cuda" else None,
+        },
+        last_path,
+    )
+
+
+def _print_epoch(
+    epoch: int, train_loss: float, val_bce: str, m: dict, seconds: float, is_best: bool
+) -> None:
+    per_label = " ".join(f"{label} {m[f'auroc_{label}']:.3f}" for label in LABELS)
+    print(
+        f"epocha {epoch:>3}  train {train_loss:.4f}  val BCE {val_bce}  "
+        f"AUROC {m['val_macro_auroc']:.4f} ({per_label})  {seconds:.0f} s"
+        f"{' *' if is_best else ''}",
+        flush=True,
+    )
+
+
 def train(
     cfg: dict,
     train_ds,
@@ -181,6 +235,8 @@ def train(
     stop_after_epoch: int | None = None,  # iba pre test prerušenia
     verbose: bool = True,
 ) -> dict:
+    """Natrénuje klasifikátor: epocha po epoche učí, meria val macro AUROC, ukladá najlepší
+    model (best.pt) a stav na pokračovanie (last.pt) a na konci zapíše report.json."""
     _check_no_test(cfg)
     device = device or pick_device()
     ckpt_dir.mkdir(parents=True, exist_ok=True)
@@ -191,14 +247,7 @@ def train(
     amp = tr.get("amp", "none") == "bf16" and device.type == "cuda"
 
     train_targets = dataset_targets(train_ds)
-    counts = label_counts(train_targets)
-    mode = cfg["imbalance"]["pos_weight"]
-    if mode == "train":
-        pos_weight = compute_pos_weight(train_targets)
-    elif mode == "none":
-        pos_weight = None
-    else:
-        raise ValueError(f"imbalance.pos_weight musí byť 'train' alebo 'none', nie {mode!r}")
+    mode, pos_weight = _pos_weight(cfg, train_targets)
     criterion = loss_fn(None if pos_weight is None else pos_weight.to(device))
 
     model = build_model(cfg).to(device)
@@ -209,17 +258,7 @@ def train(
 
     last_path, best_path = ckpt_dir / "last.pt", ckpt_dir / "best.pt"
     if resume:
-        if not last_path.exists():
-            raise FileNotFoundError(f"{last_path} neexistuje – nie je z čoho pokračovať.")
-        state = torch.load(last_path, map_location=device, weights_only=True)
-        model.load_state_dict(state["model"])
-        opt.load_state_dict(state["optimizer"])
-        sched.load_state_dict(state["scheduler"])
-        stopper.load_state(state["early_stopping"])
-        start_epoch = state["epoch"] + 1
-        torch.set_rng_state(state["torch_rng"])
-        if device.type == "cuda" and state.get("cuda_rng") is not None:
-            torch.cuda.set_rng_state(state["cuda_rng"], device)
+        start_epoch = _restore_last(last_path, model, opt, sched, stopper, device)
         if verbose:
             best = -stopper.best
             print(f"Pokračujem od epochy {start_epoch} (najlepší val macro AUROC {best:.4f}).")
@@ -266,25 +305,9 @@ def train(
             "best": int(is_best),
         }
         log.write(row)
-        torch.save(
-            {
-                "model": model.state_dict(),
-                "optimizer": opt.state_dict(),
-                "scheduler": sched.state_dict(),
-                "early_stopping": stopper.state(),
-                "epoch": epoch,
-                "torch_rng": torch.get_rng_state(),
-                "cuda_rng": torch.cuda.get_rng_state(device) if device.type == "cuda" else None,
-            },
-            last_path,
-        )
+        _save_last(last_path, model, opt, sched, stopper, epoch, device)
         if verbose:
-            per_label = " ".join(f"{label} {m[f'auroc_{label}']:.3f}" for label in LABELS)
-            print(
-                f"epocha {epoch:>3}  train {train_loss:.4f}  val BCE {row['val_bce']}  "
-                f"AUROC {val_auroc:.4f} ({per_label})  {seconds:.0f} s{' *' if is_best else ''}",
-                flush=True,
-            )
+            _print_epoch(epoch, train_loss, row["val_bce"], m, seconds, is_best)
         if stop_after_epoch is not None and epoch >= stop_after_epoch:
             return {"interrupted": True, "epoch": epoch}
 
@@ -300,7 +323,7 @@ def train(
         "torch": str(torch.__version__),
         "n_train": len(train_ds),
         "n_val": len(val_ds),
-        "train_label_counts": counts,
+        "train_label_counts": label_counts(train_targets),
         "pos_weight_mode": mode,
         "pos_weight": None
         if pos_weight is None
@@ -322,6 +345,7 @@ def train(
 
 
 def plot_curves(metrics_csv: Path, out_png: Path, title: str = "") -> None:
+    """Obrázok straty a AUROC po epochách s vyznačenou najlepšou epochou."""
     import matplotlib
 
     matplotlib.use("Agg")
@@ -371,6 +395,7 @@ def apply_overrides(cfg: dict, args: argparse.Namespace) -> dict:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Príkazový riadok ekg-train-clf: natrénuje klasifikátor podľa konfigurácie."""
     from ekg.data.dataset import make_dataset
 
     parser = argparse.ArgumentParser(description="Tréning multi-label klasifikátora (Model B).")

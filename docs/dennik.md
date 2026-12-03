@@ -715,3 +715,24 @@ parametrov, ale na CPU je 4,2× pomalšia (15 vs. 3,5 ms), lebo nezmenšuje dĺ�
 - Pri prvom pohľade na výsledky (val AUROC z tréningových logov) to vyzeralo ako jasné víťazstvo
   InceptionTime; až F1 s krížovou validáciou prahu ukázalo, že pri rozhodnutiach je rozdiel
   v rámci rozptylu medzi seedmi.
+
+---
+
+## 2026-12-03 – Čitateľnosť kódu
+
+**Cieľ:** aby sa dal kód pochopiť bez toho, že by sa čítal celý. Správanie sa nemení.
+
+**Čo sa urobilo:**
+- Šesť najdlhších funkcií (`train` v oboch trénoch, `run` v záverečnom vyhodnotení, `main` v
+  `clf_report`, `ae_analysis` a `external`) sa rozdelilo na menšie pomenované kroky, napríklad
+  `_restore_last`, `_save_last`, `_refuse_reason` alebo `_print_report`.
+- K 58 verejným funkciám bez popisu pribudol jednoriadkový docstring.
+- Pribudla mapa kódu [struktura_kodu.md](struktura_kodu.md): ktorý modul čo robí a ktorý príkaz ho spúšťa.
+
+**Zmrazenie:** väčšina súborov v `src/` je zmrazená, preto je každá zmena zapísaná v
+`docs/vysledky/test/zmeny_po_teste.json`. Pri súboroch s doplnenými docstringmi skript overil,
+že strom AST bez docstringov je pred zmenou a po nej rovnaký. Modely, prahy ani dáta sa nezmenili,
+`ekg-final-eval --check` hlási „Zmrazenie sedí.“ a všetkých 358 testov prechádza.
+
+**Čo ostalo:** zopár dlhších funkcií (kreslenie grafov a `main` s 60 až 70 riadkami) sa nechalo,
+lebo ide o priamočiary kód bez vetvenia a delenie by ho nespravilo prehľadnejším.

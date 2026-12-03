@@ -321,6 +321,7 @@ def ptbxl_records(ecg_ids: list[int]):
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Príkazový riadok ekg-predict: spustí oba modely na zázname a vypíše výsledok."""
     from ekg import export
 
     parser = argparse.ArgumentParser(description="Inference oboch modelov na EKG zázname.")

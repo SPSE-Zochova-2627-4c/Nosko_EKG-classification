@@ -100,6 +100,7 @@ def _cell(value) -> str:
 
 
 def to_row(r: PredictionResult) -> dict[str, str]:
+    """Výsledok jedného záznamu ako riadok CSV (samé reťazce)."""
     for key in r.model_versions:
         if key not in MODEL_KEYS:
             raise ValueError(f"Neznámy model {key!r} – CSV pozná {MODEL_KEYS}.")
@@ -150,6 +151,7 @@ def _opt(text: str) -> str | None:
 
 
 def from_row(row: dict[str, str]) -> PredictionResult:
+    """Opak to_row: z riadku CSV zostaví výsledok, aj zo starších verzií schémy."""
     if row.get("schema_version") not in contract.SUPPORTED_SCHEMA_VERSIONS:
         raise ValueError(f"Nepodporovaná verzia schémy {row.get('schema_version')!r}.")
     if row["schema_version"] in OLD_WITHOUT_SCORE and "anomaly_score" not in row:

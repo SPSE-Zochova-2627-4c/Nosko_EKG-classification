@@ -20,6 +20,7 @@ import argparse
 import hashlib
 import json
 import sys
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -56,6 +57,7 @@ def add_predictions(frame: pd.DataFrame, threshold: float) -> pd.DataFrame:
 
 
 def summary_metrics(frame: pd.DataFrame, threshold: float) -> dict:
+    """Metriky autoenkódera (matica zámen, AUROC, AUPRC) na referenčných záznamoch."""
     ref = frame[frame["target"].notna()]
     y, s = ref["target"].to_numpy(int), ref["error"].to_numpy()
     m = confusion(y, s, threshold)
@@ -153,6 +155,7 @@ def mi_localization(frame: pd.DataFrame, scp_codes: pd.Series, top: int = 4) -> 
 
 
 def plot_lead_profile(profile: pd.DataFrame, path) -> None:
+    """Obrázok mediánu chyby rekonštrukcie po zvodoch pre jednotlivé skupiny."""
     import matplotlib
 
     matplotlib.use("Agg")
@@ -222,15 +225,69 @@ def pick_examples(frame: pd.DataFrame) -> dict[str, int]:
     return ex
 
 
-def main(argv: list[str] | None = None) -> int:
+def _save_examples(frame: pd.DataFrame, run_dir: Path, threshold: float, out: Path) -> None:
+    """Obrázky príkladov EKG s rekonštrukciou (v mV – inverzia normalizácie)."""
     import torch
 
-    from ekg.anomaly_threshold import load_val_errors
-    from ekg.data import labels, ptbxl
     from ekg.data.cache import SignalCache
     from ekg.models.autoencoder import ConvAutoencoder
     from ekg.models.recon_error import error_over_time
     from ekg.preprocessing import Preprocessor
+
+    model, _ = ConvAutoencoder.load(run_dir / "best.pt")
+    prep, cache = Preprocessor.load(), SignalCache()
+    mean = np.asarray(prep.mean)[:, None]
+    std = np.asarray(prep.std)[:, None]
+    for outcome, ecg_id in pick_examples(frame).items():
+        x = torch.from_numpy(prep.transform(cache.get([ecg_id])))
+        with torch.no_grad():
+            recon = model(x)
+        err_t = error_over_time(x, recon)[0].numpy()
+        x_mv, r_mv = x[0].numpy() * std + mean, recon[0].numpy() * std + mean
+        row = frame.loc[ecg_id]
+        present = [label for label in LABELS if row[label] == 1] or ["prísny NORM"]
+        info = (
+            f"{outcome}: {', '.join(present)}, chyba {row['error']:.4f} "
+            f"({'≥' if row['pred'] else '<'} prah {threshold:.4f})"
+        )
+        plot_example(ecg_id, x_mv, r_mv, err_t, info, out / f"priklad_{outcome}.png")
+
+
+def _print_analysis(frame, metrics, det, excl, profile, mi_loc, fp, fn) -> None:
+    """Výpis analýzy do konzoly: matica zámen, detekcia podľa labelu, chyby po zvodoch."""
+    print(
+        f"Referenčný cieľ: {metrics['n_strict_norm']} prísny NORM, "
+        f"{metrics['n_abnormal']} s patológiou, {metrics['n_excluded']} vynechaných"
+    )
+    print(
+        f"Matica zámen:  TP {metrics['TP']}  FP {metrics['FP']}  "
+        f"TN {metrics['TN']}  FN {metrics['FN']}\n"
+        f"senzitivita {metrics['senzitivita']:.3f}  špecificita {metrics['špecificita']:.3f}  "
+        f"precision {metrics['precision']:.3f}  F1 {metrics['F1']:.3f}  "
+        f"AUROC {metrics['AUROC']:.3f}  AUPRC {metrics['AUPRC']:.3f}\n"
+    )
+    print("Detekcia podľa labelu:")
+    print(det.to_string(float_format=lambda v: f"{v:.3f}"))
+    print("\nVynechané záznamy podľa dôvodu (nie sú v metrikách):")
+    print(excl.to_string(float_format=lambda v: f"{v:.3f}"))
+    print("\nMedián chyby po zvodoch (× prísny NORM):")
+    print((profile / profile.loc["prísny NORM"]).to_string(float_format=lambda v: f"{v:.1f}"))
+    print("\nLokalizácia MI (iba jeden typ MI v zázname):")
+    print(mi_loc.to_string())
+    tn = frame[frame["outcome"] == "TN"]
+    worst = fp[ERROR_COLS].idxmax(axis=1).str[6:].value_counts().head(3).to_dict()
+    print(
+        f"\nFalošné poplachy ({len(fp)}): vek medián {fp['age'].median():.0f} "
+        f"(TN {tn['age'].median():.0f}), ženy {(fp['sex'] == 1).mean():.0%} "
+        f"(TN {(tn['sex'] == 1).mean():.0%}), najčastejší najhorší zvod: {worst}"
+    )
+    print(f"Prehliadnuté ({len(fn)}): labely {fn[LABELS].sum().astype(int).to_dict()}")
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Príkazový riadok ekg-ae-analysis: podrobná analýza autoenkódera na validation."""
+    from ekg.anomaly_threshold import load_val_errors
+    from ekg.data import labels, ptbxl
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--run", default="ae_v1")
@@ -273,54 +330,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     fn[cols].to_csv(out / "prehliadnute.csv")
 
-    # príklady EKG s rekonštrukciou (v mV – inverzia normalizácie)
-    model, _ = ConvAutoencoder.load(run_dir / "best.pt")
-    prep, cache = Preprocessor.load(), SignalCache()
-    mean = np.asarray(prep.mean)[:, None]
-    std = np.asarray(prep.std)[:, None]
-    for outcome, ecg_id in pick_examples(frame).items():
-        x = torch.from_numpy(prep.transform(cache.get([ecg_id])))
-        with torch.no_grad():
-            recon = model(x)
-        err_t = error_over_time(x, recon)[0].numpy()
-        x_mv, r_mv = x[0].numpy() * std + mean, recon[0].numpy() * std + mean
-        row = frame.loc[ecg_id]
-        present = [label for label in LABELS if row[label] == 1] or ["prísny NORM"]
-        info = (
-            f"{outcome}: {', '.join(present)}, chyba {row['error']:.4f} "
-            f"({'≥' if row['pred'] else '<'} prah {threshold:.4f})"
-        )
-        plot_example(ecg_id, x_mv, r_mv, err_t, info, out / f"priklad_{outcome}.png")
+    _save_examples(frame, run_dir, threshold, out)
 
-    # --- výpis ---
     print(f"Model {args.run}, prah {threshold:.5f} ({th_data['rule']}), validation\n")
-    print(
-        f"Referenčný cieľ: {metrics['n_strict_norm']} prísny NORM, "
-        f"{metrics['n_abnormal']} s patológiou, {metrics['n_excluded']} vynechaných"
-    )
-    print(
-        f"Matica zámen:  TP {metrics['TP']}  FP {metrics['FP']}  "
-        f"TN {metrics['TN']}  FN {metrics['FN']}\n"
-        f"senzitivita {metrics['senzitivita']:.3f}  špecificita {metrics['špecificita']:.3f}  "
-        f"precision {metrics['precision']:.3f}  F1 {metrics['F1']:.3f}  "
-        f"AUROC {metrics['AUROC']:.3f}  AUPRC {metrics['AUPRC']:.3f}\n"
-    )
-    print("Detekcia podľa labelu:")
-    print(det.to_string(float_format=lambda v: f"{v:.3f}"))
-    print("\nVynechané záznamy podľa dôvodu (nie sú v metrikách):")
-    print(excl.to_string(float_format=lambda v: f"{v:.3f}"))
-    print("\nMedián chyby po zvodoch (× prísny NORM):")
-    print((profile / profile.loc["prísny NORM"]).to_string(float_format=lambda v: f"{v:.1f}"))
-    print("\nLokalizácia MI (iba jeden typ MI v zázname):")
-    print(mi_loc.to_string())
-    tn = frame[frame["outcome"] == "TN"]
-    worst = fp[ERROR_COLS].idxmax(axis=1).str[6:].value_counts().head(3).to_dict()
-    print(
-        f"\nFalošné poplachy ({len(fp)}): vek medián {fp['age'].median():.0f} "
-        f"(TN {tn['age'].median():.0f}), ženy {(fp['sex'] == 1).mean():.0%} "
-        f"(TN {(tn['sex'] == 1).mean():.0%}), najčastejší najhorší zvod: {worst}"
-    )
-    print(f"Prehliadnuté ({len(fn)}): labely {fn[LABELS].sum().astype(int).to_dict()}")
+    _print_analysis(frame, metrics, det, excl, profile, mi_loc, fp, fn)
     print(f"\nVýstupy: {out}")
     return 0
 

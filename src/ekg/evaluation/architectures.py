@@ -115,6 +115,7 @@ def summarize(runs: pd.DataFrame) -> pd.DataFrame:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Príkazový riadok ekg-compare-arch: porovná architektúry na validation."""
     import json as _json
 
     from ekg.data.dataset import make_loader

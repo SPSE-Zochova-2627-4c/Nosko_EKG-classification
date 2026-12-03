@@ -112,6 +112,7 @@ class Preprocessor:
 
     @classmethod
     def load(cls, path: Path = PARAMS_PATH) -> Preprocessor:
+        """Načíta parametre predspracovania z JSON a skontroluje ich verziu."""
         data = json.loads(Path(path).read_text(encoding="utf-8"))
         if data.get("version") != PREPROCESSING_VERSION:
             raise ValueError(
@@ -140,6 +141,7 @@ def _batches(cache, ids, size: int = 512):
 
 
 def main() -> int:
+    """Príkazový riadok ekg-preprocess: spočíta parametre normalizácie z trénovacej množiny."""
     from ekg.data import cache as cache_mod
     from ekg.data import splits
 

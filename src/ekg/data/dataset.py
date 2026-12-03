@@ -95,6 +95,7 @@ def make_dataset(
     preprocessor: Preprocessor | None = None,
     preload: bool = True,
 ) -> EKGDataset:
+    """Dataset pre zvolenú množinu a podmnožinu; testovaciu množinu vydá iba s allow_test."""
     if subset not in SUBSETS:
         raise ValueError(f"Neznámy subset {subset!r}, povolené: {list(SUBSETS)}")
     manifest = splits.load_manifest() if manifest is None else manifest

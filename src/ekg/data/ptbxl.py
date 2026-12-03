@@ -81,6 +81,7 @@ def verify_dataset(root: Path = PTBXL_DIR) -> list[str]:
 
 
 def main() -> int:
+    """Príkazový riadok ekg-verify-data: overí, že je dataset PTB-XL kompletný."""
     db = load_database()
     print(f"Záznamov: {len(db)}, pacientov: {db['patient_id'].nunique()}")
     print(f"SCP kódov v scp_statements.csv: {len(load_scp_statements())}")

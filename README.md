@@ -207,6 +207,8 @@ a `libc6-dev`. Inference beží vždy na CPU vo float32 (reprodukovateľný výs
 └── outputs/           # reporty a grafy z behov – mimo gitu
 ```
 
+Kde čo v `src/ekg/` nájdeš a ktorý príkaz čo robí: [docs/struktura_kodu.md](docs/struktura_kodu.md).
+
 Umiestnenie dát, checkpointov a výstupov sa dá zmeniť premennými prostredia `EKG_DATA_DIR`,
 `EKG_CHECKPOINT_DIR` a `EKG_OUTPUT_DIR`.
 

@@ -48,6 +48,7 @@ def reference_target(frame: pd.DataFrame) -> pd.Series:
 
 
 def confusion(y: np.ndarray, scores: np.ndarray, threshold: float) -> dict:
+    """Matica zámen (TP, FP, TN, FN), senzitivita, špecificita, precision a F1 pri danom prahu."""
     pred = scores >= threshold
     tp = int(np.sum(pred & (y == 1)))
     fp = int(np.sum(pred & (y == 0)))
@@ -103,6 +104,7 @@ def comparison_table(
 
 
 def plot_curves(y, scores, thresholds, table, path) -> None:
+    """Obrázok ROC a PR krivky s vyznačenými prahmi podľa jednotlivých pravidiel."""
     import matplotlib
 
     matplotlib.use("Agg")
@@ -163,6 +165,7 @@ def load_val_errors(run: str, aggregation: str = "mean") -> tuple[pd.DataFrame, 
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Príkazový riadok ekg-calibrate-ae: porovná pravidlá prahu na validation a uloží zvolený."""
     parser = argparse.ArgumentParser(description="Kalibrácia prahu anomálie na validation.")
     parser.add_argument("--run", default="ae_v1")
     parser.add_argument("--rule", choices=list(RULES), help="zvolené pravidlo – uloží prah")

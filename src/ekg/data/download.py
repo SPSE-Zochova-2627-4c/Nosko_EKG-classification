@@ -130,6 +130,7 @@ def verify(dest: Path, sums: dict[str, str], with_500hz: bool) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Príkazový riadok ekg-download: stiahne PTB-XL, overí SHA256 a rozbalí ho."""
     parser = argparse.ArgumentParser(description="Stiahne a overí PTB-XL v1.0.3.")
     parser.add_argument("--with-500hz", action="store_true", help="rozbaliť aj 500 Hz záznamy")
     parser.add_argument("--keep-zip", action="store_true", help="po rozbalení nemazať ZIP")

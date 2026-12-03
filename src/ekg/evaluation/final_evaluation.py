@@ -89,6 +89,7 @@ def _git_commit() -> str | None:
 
 
 def versions() -> dict[str, str]:
+    """Verzie schémy, predspracovania, mapovania, splitov, prahov a torchu pre zmrazenie."""
     import torch
 
     from ekg.data.labels import MAPPING_VERSION
@@ -109,6 +110,7 @@ def versions() -> dict[str, str]:
 
 
 def make_freeze() -> dict:
+    """Zmrazenie: SHA256 modelov, prahov, dát a kódu spolu s verziami."""
     files = frozen_files()
     missing = [rel for rel, p in files.items() if not p.exists()]
     if missing:
@@ -337,7 +339,77 @@ def _clean(value):
     return value
 
 
+def _refuse_reason(out_docs: Path, force: bool) -> str | None:
+    """Prečo sa vyhodnotenie nesmie spustiť (chýba zmrazenie, zmenilo sa niečo, test už
+    prebehol), alebo None, ak sa môže."""
+    freeze_path = out_docs / "zmrazenie.json"
+    if not freeze_path.exists():
+        return "Chýba zmrazenie – najprv: uv run ekg-final-eval --freeze (a commit)."
+    problems = check_freeze(json.loads(freeze_path.read_text("utf-8")))
+    if problems:
+        lines = "\n".join(f"  - {p}" for p in problems)
+        return f"Od zmrazenia sa niečo zmenilo – vyhodnotenie sa nespustí:\n{lines}"
+    if (out_docs / "report.json").exists() and not force:
+        return "Test už bol vyhodnotený (docs/vysledky/test/report.json). Výsledky sa neprepisujú."
+    return None
+
+
+def _autoencoder_frame(by_id: dict, test_all, manifest: pd.DataFrame) -> pd.DataFrame:
+    """Tabuľka chýb rekonštrukcie (celkovej aj po zvodoch) a labelov pre test záznamy."""
+    frame = pd.DataFrame(
+        {
+            "error": [by_id[i].anomaly.anomaly_score for i in test_all],
+            **{
+                f"error_{lead}": [by_id[i].anomaly.error_per_lead[lead] for i in test_all]
+                for lead in contract.LEADS
+            },
+        },
+        index=pd.Index(test_all, name="ecg_id"),
+    )
+    frame[LABELS] = manifest.loc[test_all, LABELS].astype(int).to_numpy()
+    frame["strict_norm"] = manifest.loc[test_all, "strict_norm"].astype(bool).to_numpy()
+    return frame
+
+
+def _write_classifier_tables(clf: dict, targets, decisions, meta, scp, out_docs: Path) -> None:
+    """Tabuľky a obrázok k Modelu B: metriky, chyby a recall podľa skupín."""
+    from ekg.evaluation import clf_report as cr
+
+    table = pd.DataFrame(clf["labels"]).T.drop(columns="undefined")
+    table.index.name = "label"
+    table.to_csv(out_docs / "clf_metriky_po_labeloch.csv", float_format="%.4f")
+    cr.false_positive_composition(targets, decisions).to_csv(out_docs / "clf_falosne_poplachy.csv")
+    cr.false_negative_composition(targets, decisions).to_csv(out_docs / "clf_prehliadnute.csv")
+    cr.by_groups(targets, decisions, meta).to_csv(
+        out_docs / "clf_podla_skupin.csv", index=False, float_format="%.4f"
+    )
+    cr.subclass_recall(targets, decisions, meta["scp_codes"], scp).to_csv(
+        out_docs / "clf_podtriedy.csv", index=False, float_format="%.4f"
+    )
+    cr.recall_by_likelihood(targets, decisions, meta["scp_codes"], scp).to_csv(
+        out_docs / "clf_podla_istoty_anotacie.csv", index=False, float_format="%.4f"
+    )
+    cr.plot_confusion(clf["labels"], out_docs / "clf_matice_zamen.png")
+
+
+def _print_summary(ae: dict, clf: dict, comparison: pd.DataFrame, out_docs: Path) -> None:
+    m = ae["metrics"]
+    print(
+        f"\nModel A (prísny NORM {m['n_strict_norm']} vs. patológia {m['n_abnormal']}): "
+        f"AUROC {m['AUROC']:.3f}, senzitivita {m['senzitivita']:.3f}, "
+        f"špecificita {m['špecificita']:.3f}, F1 {m['F1']:.3f}"
+    )
+    print(
+        f"Model B: macro AUROC {clf['macro']['AUROC']:.3f}, macro F1 {clf['macro']['F1']:.3f}, "
+        f"micro F1 {clf['micro']['F1']:.3f}"
+    )
+    print("\n" + comparison.to_string(index=False, float_format=lambda v: f"{v:.3f}"))
+    print(f"\nVýstupy: {out_docs}")
+
+
 def run(force: bool = False) -> int:
+    """Jediné vyhodnotenie zmrazených modelov na test množine: spočíta metriky, uloží
+    tabuľky, obrázky a report.json a vypíše súhrn."""
     from ekg import export
     from ekg.data import labels, ptbxl, splits
     from ekg.data.cache import SignalCache
@@ -346,18 +418,9 @@ def run(force: bool = False) -> int:
     from ekg.inference import Pipeline
 
     out_docs = results_dir()
-    freeze_path = out_docs / "zmrazenie.json"
-    if not freeze_path.exists():
-        print("Chýba zmrazenie – najprv: uv run ekg-final-eval --freeze (a commit).")
-        return 1
-    freeze = json.loads(freeze_path.read_text("utf-8"))
-    problems = check_freeze(freeze)
-    if problems:
-        print("Od zmrazenia sa niečo zmenilo – vyhodnotenie sa nespustí:")
-        print("\n".join(f"  - {p}" for p in problems))
-        return 1
-    if (out_docs / "report.json").exists() and not force:
-        print("Test už bol vyhodnotený (docs/vysledky/test/report.json). Výsledky sa neprepisujú.")
+    refusal = _refuse_reason(out_docs, force)
+    if refusal:
+        print(refusal)
         return 1
 
     manifest = splits.load_manifest()
@@ -382,18 +445,7 @@ def run(force: bool = False) -> int:
     by_id = {int(r.record_id): r for r in results}
 
     # --- Model A ---
-    frame = pd.DataFrame(
-        {
-            "error": [by_id[i].anomaly.anomaly_score for i in test_all],
-            **{
-                f"error_{lead}": [by_id[i].anomaly.error_per_lead[lead] for i in test_all]
-                for lead in contract.LEADS
-            },
-        },
-        index=pd.Index(test_all, name="ecg_id"),
-    )
-    frame[LABELS] = manifest.loc[test_all, LABELS].astype(int).to_numpy()
-    frame["strict_norm"] = manifest.loc[test_all, "strict_norm"].astype(bool).to_numpy()
+    frame = _autoencoder_frame(by_id, test_all, manifest)
     ae = evaluate_autoencoder(
         frame, pipe.anomaly_threshold, manifest.loc[test_all, "patient_id"].to_numpy()
     )
@@ -418,27 +470,13 @@ def run(force: bool = False) -> int:
     comparison.to_csv(out_docs / "porovnanie_val_test.csv", index=False, float_format="%.4f")
     detection_by_label(ae["frame"]).to_csv(out_docs / "ae_detekcia_podla_labelu.csv")
     excluded_groups(ae["frame"], reasons).to_csv(out_docs / "ae_vynechane_skupiny.csv")
-    table = pd.DataFrame(clf["labels"]).T.drop(columns="undefined")
-    table.index.name = "label"
-    table.to_csv(out_docs / "clf_metriky_po_labeloch.csv", float_format="%.4f")
-    cr.false_positive_composition(targets, decisions).to_csv(out_docs / "clf_falosne_poplachy.csv")
-    cr.false_negative_composition(targets, decisions).to_csv(out_docs / "clf_prehliadnute.csv")
-    cr.by_groups(targets, decisions, meta).to_csv(
-        out_docs / "clf_podla_skupin.csv", index=False, float_format="%.4f"
-    )
-    cr.subclass_recall(targets, decisions, meta["scp_codes"], scp).to_csv(
-        out_docs / "clf_podtriedy.csv", index=False, float_format="%.4f"
-    )
-    cr.recall_by_likelihood(targets, decisions, meta["scp_codes"], scp).to_csv(
-        out_docs / "clf_podla_istoty_anotacie.csv", index=False, float_format="%.4f"
-    )
-    cr.plot_confusion(clf["labels"], out_docs / "clf_matice_zamen.png")
+    _write_classifier_tables(clf, targets, decisions, meta, scp, out_docs)
 
     report = _clean(
         {
             "evaluated_at": datetime.now(UTC).isoformat(timespec="seconds"),
             "git_commit": _git_commit(),
-            "freeze_sha256": _sha256(freeze_path),
+            "freeze_sha256": _sha256(out_docs / "zmrazenie.json"),
             "freeze_check": "OK – žiadna zmena od zmrazenia",
             "split": "test",
             "n_records": len(test_all),
@@ -455,23 +493,12 @@ def run(force: bool = False) -> int:
     (out_docs / "report.json").write_text(
         json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
-
-    m = ae["metrics"]
-    print(
-        f"\nModel A (prísny NORM {m['n_strict_norm']} vs. patológia {m['n_abnormal']}): "
-        f"AUROC {m['AUROC']:.3f}, senzitivita {m['senzitivita']:.3f}, "
-        f"špecificita {m['špecificita']:.3f}, F1 {m['F1']:.3f}"
-    )
-    print(
-        f"Model B: macro AUROC {clf['macro']['AUROC']:.3f}, macro F1 {clf['macro']['F1']:.3f}, "
-        f"micro F1 {clf['micro']['F1']:.3f}"
-    )
-    print("\n" + comparison.to_string(index=False, float_format=lambda v: f"{v:.3f}"))
-    print(f"\nVýstupy: {out_docs}")
+    _print_summary(ae, clf, comparison, out_docs)
     return 0
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Príkazový riadok ekg-final-eval: zmrazí, skontroluje zmrazenie alebo spustí test."""
     parser = argparse.ArgumentParser(description="Záverečné vyhodnotenie na test množine (#22).")
     parser.add_argument("--freeze", action="store_true", help="zmrazí modely, prahy, dáta a kód")
     parser.add_argument("--check", action="store_true", help="iba overí zmrazenie")

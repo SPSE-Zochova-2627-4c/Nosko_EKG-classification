@@ -214,6 +214,7 @@ def load_thresholds(path: Path) -> dict:
 
 
 def threshold_document(run: str, ckpt_path: Path, ckpt: dict, labels: dict, extra: dict) -> dict:
+    """Dokument thresholds.json: prahy, použité pravidlo a SHA256 checkpointu."""
     return {
         "version": THRESHOLDS_VERSION,
         "run": run,
@@ -254,6 +255,7 @@ def load_val_predictions(
 
 
 def plot_f1_curves(targets: np.ndarray, probs: np.ndarray, thresholds: dict, path: Path) -> None:
+    """Obrázok F1 v závislosti od prahu pre každú poruchu."""
     import matplotlib
 
     matplotlib.use("Agg")
@@ -283,6 +285,7 @@ def plot_f1_curves(targets: np.ndarray, probs: np.ndarray, thresholds: dict, pat
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Príkazový riadok ekg-calibrate-clf: zvolí prahy klasifikátora na validation."""
     parser = argparse.ArgumentParser(description="Prahy klasifikátora pre každý label (val).")
     parser.add_argument("--run", default="clf_v1")
     parser.add_argument("--save", action="store_true", help="uloží prahy k checkpointu")

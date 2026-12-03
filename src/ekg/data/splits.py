@@ -179,6 +179,7 @@ def report(manifest: pd.DataFrame) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Príkazový riadok ekg-splits: vytvorí alebo overí manifest rozdelenia na množiny."""
     from ekg.data import ptbxl
 
     parser = argparse.ArgumentParser(description="Vytvorí alebo overí manifest splitov.")

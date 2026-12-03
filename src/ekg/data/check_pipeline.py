@@ -33,6 +33,7 @@ N_WFDB_SAMPLES = 25  # na koľkých náhodných záznamoch z každej množiny po
 
 
 def check_loader(name, loader, manifest, prep, rng, root=ptbxl.PTBXL_DIR) -> list[str]:
+    """Prejde loader a vráti zoznam problémov (zlý tvar, NaN, zlé labely, duplicity)."""
     problems = []
     seen = []
     targets_by_id = manifest[LABEL_COLUMNS]
@@ -67,6 +68,7 @@ def check_loader(name, loader, manifest, prep, rng, root=ptbxl.PTBXL_DIR) -> lis
 
 
 def main() -> int:
+    """Príkazový riadok ekg-check-data: skontroluje celý dátový reťazec od súborov po batche."""
     torch.manual_seed(0)
     rng = np.random.default_rng(0)
     manifest = splits.load_manifest()

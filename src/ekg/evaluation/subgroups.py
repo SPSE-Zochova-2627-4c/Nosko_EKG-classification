@@ -193,6 +193,7 @@ class Arrays:
 
     @classmethod
     def from_frame(cls, frame: pd.DataFrame) -> Arrays:
+        """Polia na výpočet metrík (cieľ a skóre Modelu A, labely a rozhodnutia Modelu B)."""
         abnormal = frame[LABELS].sum(axis=1).to_numpy() > 0
         target = np.full(len(frame), np.nan)
         target[frame["strict_norm"].to_numpy(bool)] = 0
@@ -333,6 +334,7 @@ def bootstrap(a: Arrays, n: int, seed: int) -> dict[tuple[str, str, str], list |
 
 
 def group_sizes(frame: pd.DataFrame, split: str) -> pd.DataFrame:
+    """Veľkosti podskupín a počet záznamov, ktoré sa v nich dajú vyhodnotiť."""
     rows = []
     for dim, name, mask in subgroups(frame):
         g = frame[mask]
@@ -559,6 +561,7 @@ def _clean(value):
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Príkazový riadok ekg-subgroups: výsledky podľa veku, pohlavia a kvality signálu."""
     from ekg.data import splits
 
     parser = argparse.ArgumentParser(description="Výsledky podľa veku, pohlavia a kvality (#26).")
